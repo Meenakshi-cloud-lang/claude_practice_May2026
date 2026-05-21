@@ -111,8 +111,9 @@ class TestAddPatientForm:
     def test_add_healthy_patient(self, page: Page):
         self._open_form(page)
         page.get_by_label("Name").fill("Grace")
-        # BMI=20, BP=110, Glucose=85 → Healthy
-        page.locator("input[aria-label='BMI']").fill("20.0")
+        # height=170cm, weight=65kg → BMI=22.5 → Healthy
+        page.locator("input[aria-label='Height (cm)']").fill("170")
+        page.locator("input[aria-label='Weight (kg)']").fill("65")
         page.locator("input[aria-label='Blood Pressure (mmHg)']").fill("110")
         page.locator("input[aria-label='Glucose (mg/dL)']").fill("85")
         page.get_by_role("button", name="Add Patient").click()
@@ -122,13 +123,25 @@ class TestAddPatientForm:
     def test_add_critical_patient(self, page: Page):
         self._open_form(page)
         page.get_by_label("Name").fill("Henry")
-        # BMI=40, BP=160, Glucose=250 → Critical
-        page.locator("input[aria-label='BMI']").fill("40.0")
+        # height=170cm, weight=120kg → BMI=41.5 → Critical
+        page.locator("input[aria-label='Height (cm)']").fill("170")
+        page.locator("input[aria-label='Weight (kg)']").fill("120")
         page.locator("input[aria-label='Blood Pressure (mmHg)']").fill("160")
         page.locator("input[aria-label='Glucose (mg/dL)']").fill("250")
         page.get_by_role("button", name="Add Patient").click()
         page.wait_for_load_state("networkidle")
         expect(page.get_by_text("Henry", exact=True).first).to_be_attached()
+
+    def test_bmi_shown_in_success_message(self, page: Page):
+        self._open_form(page)
+        page.get_by_label("Name").fill("Ivy")
+        page.locator("input[aria-label='Height (cm)']").fill("175")
+        page.locator("input[aria-label='Weight (kg)']").fill("70")
+        page.locator("input[aria-label='Blood Pressure (mmHg)']").fill("115")
+        page.locator("input[aria-label='Glucose (mg/dL)']").fill("90")
+        page.get_by_role("button", name="Add Patient").click()
+        page.wait_for_load_state("networkidle")
+        expect(page.get_by_text("BMI:", exact=False)).to_be_visible()
 
     def test_empty_name_shows_warning(self, page: Page):
         self._open_form(page)
