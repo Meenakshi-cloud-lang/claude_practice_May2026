@@ -3,44 +3,50 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from collections import Counter
-from analyzer import categorize_patient, analyze_patients
+from analyzer import calculate_bmi, categorize_patient, analyze_patients
 
 st.set_page_config(page_title="Patient Health Analyzer", page_icon="🏥", layout="wide")
 st.title("🏥 Patient Health Analyzer")
 
 if "patients" not in st.session_state:
     st.session_state.patients = [
-        {"name": "Alice",  "bmi": 22.5, "blood_pressure": 115, "glucose": 90},
-        {"name": "Bob",    "bmi": 27.0, "blood_pressure": 125, "glucose": 105},
-        {"name": "Carol",  "bmi": 36.0, "blood_pressure": 145, "glucose": 210},
-        {"name": "David",  "bmi": 24.0, "blood_pressure": 118, "glucose": 95},
-        {"name": "Eve",    "bmi": 29.5, "blood_pressure": 130, "glucose": 115},
-        {"name": "Frank",  "bmi": 38.0, "blood_pressure": 155, "glucose": 220},
+        {"name": "Alice",  "height_cm": 165, "weight_kg": 61.0, "blood_pressure": 115, "glucose": 90},
+        {"name": "Bob",    "height_cm": 175, "weight_kg": 83.0, "blood_pressure": 125, "glucose": 105},
+        {"name": "Carol",  "height_cm": 160, "weight_kg": 92.0, "blood_pressure": 145, "glucose": 210},
+        {"name": "David",  "height_cm": 170, "weight_kg": 69.0, "blood_pressure": 118, "glucose": 95},
+        {"name": "Eve",    "height_cm": 168, "weight_kg": 83.0, "blood_pressure": 130, "glucose": 115},
+        {"name": "Frank",  "height_cm": 172, "weight_kg": 112.0, "blood_pressure": 155, "glucose": 220},
     ]
 
 # --- Add Patient Form ---
 with st.expander("➕ Add a New Patient", expanded=False):
     with st.form("add_patient"):
-        col1, col2, col3, col4 = st.columns(4)
-        name = col1.text_input("Name")
-        bmi = col2.number_input("BMI", min_value=10.0, max_value=60.0, value=22.0, step=0.1)
-        bp  = col3.number_input("Blood Pressure (mmHg)", min_value=60, max_value=200, value=110)
-        glucose = col4.number_input("Glucose (mg/dL)", min_value=50, max_value=400, value=90)
-        submitted = st.form_submit_button("Add Patient")
+        col1, col2, col3, col4, col5 = st.columns(5)
+        name       = col1.text_input("Name")
+        height_cm  = col2.number_input("Height (cm)", min_value=50.0, max_value=250.0, value=170.0, step=0.5)
+        weight_kg  = col3.number_input("Weight (kg)", min_value=20.0, max_value=300.0, value=70.0, step=0.5)
+        bp         = col4.number_input("Blood Pressure (mmHg)", min_value=60, max_value=200, value=110)
+        glucose    = col5.number_input("Glucose (mg/dL)", min_value=50, max_value=400, value=90)
+        submitted  = st.form_submit_button("Add Patient")
 
     if submitted:
         if not name.strip():
             st.warning("Please enter a patient name.")
         else:
+            bmi = calculate_bmi(height_cm, weight_kg)
             st.session_state.patients.append({
                 "name": name.strip(),
-                "bmi": bmi,
+                "height_cm": height_cm,
+                "weight_kg": weight_kg,
                 "blood_pressure": bp,
                 "glucose": glucose,
             })
-            st.success(f"Patient '{name.strip()}' added.")
+            st.success(f"Patient '{name.strip()}' added. (BMI: {bmi})")
 
-# --- Analyze ---
+# --- Compute BMI then analyze ---
+for p in st.session_state.patients:
+    p["bmi"] = calculate_bmi(p["height_cm"], p["weight_kg"])
+
 results = analyze_patients(st.session_state.patients)
 
 # --- Results Table ---
@@ -48,10 +54,11 @@ st.subheader("Patient Results")
 
 CATEGORY_COLOR = {"Healthy": "🟢", "At Risk": "🟠", "Critical": "🔴"}
 
-col_headers = ["Name", "BMI", "Blood Pressure", "Glucose", "Category"]
 rows = [
     {
         "Name": r["name"],
+        "Height (cm)": r["height_cm"],
+        "Weight (kg)": r["weight_kg"],
         "BMI": r["bmi"],
         "Blood Pressure": r["blood_pressure"],
         "Glucose": r["glucose"],

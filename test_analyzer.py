@@ -1,8 +1,40 @@
 import os
 import tempfile
 import pytest
-from analyzer import categorize_patient, analyze_patients
+from analyzer import calculate_bmi, categorize_patient, analyze_patients
 from visualizer import plot_health_categories
+
+
+# --- calculate_bmi ---
+
+class TestCalculateBMI:
+    def test_normal_bmi(self):
+        # 70kg / (1.75m)^2 = 22.9
+        assert calculate_bmi(175, 70) == 22.9
+
+    def test_underweight(self):
+        # 45kg / (1.70m)^2 = 15.6
+        assert calculate_bmi(170, 45) == 15.6
+
+    def test_overweight(self):
+        # 90kg / (1.70m)^2 = 31.1
+        assert calculate_bmi(170, 90) == 31.1
+
+    def test_obese(self):
+        # 120kg / (1.75m)^2 = 39.2
+        assert calculate_bmi(175, 120) == 39.2
+
+    def test_result_rounded_to_one_decimal(self):
+        result = calculate_bmi(173, 68)
+        assert result == round(result, 1)
+
+    def test_tall_patient(self):
+        # 80kg / (1.90m)^2 = 22.2
+        assert calculate_bmi(190, 80) == 22.2
+
+    def test_short_patient(self):
+        # 55kg / (1.50m)^2 = 24.4
+        assert calculate_bmi(150, 55) == 24.4
 
 
 # --- categorize_patient ---
